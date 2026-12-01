@@ -565,6 +565,14 @@ def test_bake(only_print):
     }
 
 
+def test_bake_print_and_stream_logs_is_rejected():
+    with patch.object(
+        python_on_whales.components.buildx.cli_wrapper, "run"
+    ) as run_mock, pytest.raises(ValueError, match="streaming"):
+        docker.buildx.bake(files=[bake_file], print=True, stream_logs=True)
+    run_mock.assert_not_called()
+
+
 @pytest.mark.usefixtures("with_docker_driver")
 @pytest.mark.usefixtures("change_cwd")
 @pytest.mark.parametrize("only_print", [True, False])
