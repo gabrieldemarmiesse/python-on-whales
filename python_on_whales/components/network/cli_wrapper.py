@@ -212,12 +212,15 @@ class NetworkCLI(DockerCLICaller):
         subnet: Optional[str] = None,
         labels: Dict[str, str] = {},
         options: List[str] = [],
+        *,
+        internal: bool = False,
     ) -> Network:
         """Creates a Docker network.
 
         Parameters:
             name: The name of the network
             disable_dns: A podman only option to disable the dns plugin
+            internal: Restrict external access to the network.
 
         # Returns
             A `python_on_whales.Network`.
@@ -225,6 +228,7 @@ class NetworkCLI(DockerCLICaller):
         full_cmd = self.docker_cmd + ["network", "create"]
         full_cmd.add_flag("--attachable", attachable)
         full_cmd.add_flag("--disable-dns", disable_dns)
+        full_cmd.add_flag("--internal", internal)
         full_cmd.add_simple_arg("--driver", driver)
         full_cmd.add_simple_arg("--gateway", gateway)
         full_cmd.add_simple_arg("--subnet", subnet)
