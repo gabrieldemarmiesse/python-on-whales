@@ -23,6 +23,12 @@ def test_network_create_remove(ctr_client: DockerClient):
         assert my_network.name == my_name
 
 
+@pytest.mark.parametrize("internal", [True, False])
+def test_network_create_internal(docker_client: DockerClient, internal: bool):
+    with docker_client.network.create(random_name(), internal=internal) as network:
+        assert network.internal is internal
+
+
 @pytest.mark.parametrize("ctr_client", ["docker", "podman"], indirect=True)
 def test_network_create_with_labels(ctr_client: DockerClient):
     my_name = random_name()
