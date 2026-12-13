@@ -35,6 +35,12 @@ class ContainerState(DockerCamelModel):
     finished_at: Optional[datetime] = None
     health: Optional[ContainerHealth] = None
 
+    @pydantic.field_validator("started_at", "finished_at", mode="before")
+    @classmethod
+    def _empty_time_to_none(cls, value: Any) -> Any:
+        # nerdctl uses an empty string if the event did not happen yet
+        return None if value == "" else value
+
 
 class ContainerWeightDevice(DockerCamelModel):
     path: Optional[Path] = None

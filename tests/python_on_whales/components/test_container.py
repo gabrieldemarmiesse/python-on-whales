@@ -36,6 +36,16 @@ CMD python /file.py
         return ctr_client.build(tmpdir, tags="some_image", load=True)
 
 
+def test_container_state_with_empty_times():
+    state = ContainerState(
+        **{"StartedAt": "2026-01-30T10:15:36.123456789Z", "FinishedAt": ""}
+    )
+    assert state.started_at is not None
+    assert state.finished_at is None
+
+    assert ContainerState(**{"StartedAt": ""}).started_at is None
+
+
 @pytest.mark.parametrize("json_file", get_all_jsons("containers"))
 def test_load_json(json_file):
     json_as_txt = json_file.read_text()
