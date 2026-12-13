@@ -241,7 +241,7 @@ class ServiceCLI(DockerCLICaller):
             "--health-start-period", to_seconds(health_start_period)
         )
         full_cmd.add_simple_arg("--health-timeout", to_seconds(health_timeout))
-        for key, value in hosts:
+        for key, value in hosts.items():
             full_cmd += ["--host", f"{key}:{value}"]
 
         full_cmd.add_simple_arg("--hostname", hostname)
