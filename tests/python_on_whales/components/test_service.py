@@ -1,6 +1,7 @@
 import json
 import tempfile
 import time
+from unittest.mock import patch
 
 import pytest
 
@@ -15,6 +16,15 @@ def test_load_json(json_file):
     json_as_txt = json_file.read_text()
     ServiceInspectResult(**json.loads(json_as_txt))
     # we could do more checks here if needed
+
+
+def test_create_with_hosts():
+    with patch("python_on_whales.components.service.cli_wrapper.run") as run:
+        DockerClient().service.create(
+            "busybox", None, hosts={"my_host": "192.168.30.31"}
+        )
+    command = list(map(str, run.call_args[0][0]))
+    assert command[command.index("--host") + 1] == "my_host:192.168.30.31"
 
 
 @pytest.mark.usefixtures("swarm_mode")
