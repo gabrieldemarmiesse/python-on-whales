@@ -25,9 +25,17 @@ class ServiceResources(BaseModel):
     reservations: Optional[ResourcesReservation] = None
 
 
+class ServiceRestartPolicy(BaseModel):
+    condition: Optional[str] = None
+    delay: Optional[str] = None
+    max_attempts: Optional[int] = None
+    window: Optional[str] = None
+
+
 class ServiceDeployConfig(BaseModel):
     labels: Optional[Dict[str, str]] = None
     resources: Optional[ServiceResources] = None
+    restart_policy: Optional[ServiceRestartPolicy] = None
     placement: Optional[ServicePlacement] = None
     replicas: Optional[int] = None
 
@@ -41,6 +49,16 @@ class ComposeServiceBuild(BaseModel):
     dockerfile: Optional[Path] = None
     args: Optional[Dict[str, Any]] = None
     labels: Optional[Dict[str, Any]] = None
+
+
+class ComposeServiceHealthcheck(BaseModel):
+    test: Union[List[str], str, None] = None
+    interval: Optional[str] = None
+    timeout: Optional[str] = None
+    retries: Optional[int] = None
+    start_period: Optional[str] = None
+    start_interval: Optional[str] = None
+    disable: Optional[bool] = None
 
 
 class ComposeServicePort(BaseModel):
@@ -88,12 +106,14 @@ class ComposeConfigService(BaseModel):
     environment: Union[Dict[str, Union[str, int, None]], List[str], None] = None
     expose: Annotated[Union[List[int], List[str]], Field(default_factory=list)]
     entrypoint: Union[List[str], str, None] = None
+    healthcheck: Optional[ComposeServiceHealthcheck] = None
     hostname: Optional[str] = None
     image: Optional[str] = None
     labels: Annotated[Optional[Dict[str, str]], Field(default_factory=dict)]
     ports: Optional[List[ComposeServicePort]] = None
     volumes: Optional[List[ComposeServiceVolume]] = None
     networks: Optional[Dict[str, Optional[ComposeServiceNetwork]]] = None
+    restart: Optional[str] = None
 
 
 class ComposeConfigNetwork(BaseModel):

@@ -852,6 +852,52 @@ def test_load_json(json_file):
         assert config.services["traefik"].labels["traefik.enable"] == "true"
 
 
+def test_service_restart_and_healthcheck():
+    config = ComposeConfig(
+        services={
+            "web": {
+                "image": "busybox",
+                "restart": "unless-stopped",
+                "healthcheck": {
+                    "test": ["CMD-SHELL", "exit 0"],
+                    "timeout": "10s",
+                    "interval": "1m30s",
+                    "retries": 3,
+                    "start_period": "40s",
+                    "start_interval": "5s",
+                },
+                "deploy": {
+                    "restart_policy": {
+                        "condition": "on-failure",
+                        "delay": "5s",
+                        "max_attempts": 3,
+                        "window": "2m0s",
+                    }
+                },
+            },
+            "no_healthcheck": {"image": "busybox", "healthcheck": {"disable": True}},
+            "defaults": {"image": "busybox"},
+        }
+    )
+
+    web = config.services["web"]
+    assert web.restart == "unless-stopped"
+    assert web.healthcheck.test == ["CMD-SHELL", "exit 0"]
+    assert web.healthcheck.interval == "1m30s"
+    assert web.healthcheck.timeout == "10s"
+    assert web.healthcheck.retries == 3
+    assert web.healthcheck.start_period == "40s"
+    assert web.healthcheck.start_interval == "5s"
+    assert web.deploy.restart_policy.condition == "on-failure"
+    assert web.deploy.restart_policy.delay == "5s"
+    assert web.deploy.restart_policy.max_attempts == 3
+    assert web.deploy.restart_policy.window == "2m0s"
+
+    assert config.services["no_healthcheck"].healthcheck.disable is True
+    assert config.services["defaults"].restart is None
+    assert config.services["defaults"].healthcheck is None
+
+
 def test_compose_run_simple():
     result = docker.compose.run("alpine", ["echo", "dodo"], remove=True, tty=False)
     assert result == "dodo"
