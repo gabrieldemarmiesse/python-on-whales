@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union, overload
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Union, overload
 
 from python_on_whales.client_config import (
     ClientConfig,
@@ -78,7 +78,7 @@ class ConfigCLI(DockerCLICaller):
         self,
         name: str,
         file: Union[str, Path],
-        labels: Dict[str, str] = {},
+        labels: Mapping[str, str] = {},
         template_driver: Optional[str] = None,
     ) -> Config:
         """Create a config from a file
@@ -105,9 +105,9 @@ class ConfigCLI(DockerCLICaller):
     def inspect(self, x: str) -> Config: ...
 
     @overload
-    def inspect(self, x: List[str]) -> List[Config]: ...
+    def inspect(self, x: Iterable[str]) -> List[Config]: ...
 
-    def inspect(self, x: Union[str, List[str]]) -> Union[Config, List[Config]]:
+    def inspect(self, x: Union[str, Iterable[str]]) -> Union[Config, List[Config]]:
         """Returns a `python_on_whales.Config` object based on its name or id.
 
         # Argument
@@ -122,7 +122,7 @@ class ConfigCLI(DockerCLICaller):
         else:
             return [Config(self.client_config, reference) for reference in x]
 
-    def list(self, filters: Dict[str, str] = {}) -> List[Config]:
+    def list(self, filters: Mapping[str, str] = {}) -> List[Config]:
         """List all config available in the swarm.
 
         Parameters:
@@ -140,16 +140,16 @@ class ConfigCLI(DockerCLICaller):
         ids = output.splitlines()
         return [Config(self.client_config, id_, is_immutable_id=True) for id_ in ids]
 
-    def remove(self, x: Union[ValidConfig, List[ValidConfig]]):
+    def remove(self, x: Union[ValidConfig, Iterable[ValidConfig]]) -> None:
         """Remove one or more configs.
 
         Parameters:
-            x: One or a list of configs. Valid values are the id of the config or
+            x: One or an iterable of configs. Valid values are the id of the config or
                 a `python_on_whales.Config` object.
-                An empty list means the function call does nothing.
+                An empty iterable means the function call does nothing.
         """
-        full_cmd = self.docker_cmd + ["config", "rm"]
-        if x == []:
+        configs = to_list(x)
+        if not configs:
             return
-        full_cmd += to_list(x)
+        full_cmd = self.docker_cmd + ["config", "rm"] + configs
         run(full_cmd)
