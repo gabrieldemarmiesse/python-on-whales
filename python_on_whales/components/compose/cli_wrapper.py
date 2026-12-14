@@ -299,6 +299,77 @@ class ComposeCLI(DockerCLICaller):
         else:
             run(full_cmd, capture_stderr=quiet, capture_stdout=quiet)
 
+    @overload
+    def execute(
+        self,
+        service: str,
+        command: List[str],
+        detach: Literal[False] = ...,
+        envs: Dict[str, str] = ...,
+        index: int = ...,
+        *,
+        tty: Literal[False],
+        privileged: bool = ...,
+        user: Optional[str] = ...,
+        workdir: Union[str, Path, None] = ...,
+    ) -> str: ...
+
+    @overload
+    def execute(
+        self,
+        service: str,
+        command: List[str],
+        detach: Literal[False],
+        envs: Dict[str, str],
+        index: int,
+        tty: Literal[False],
+        privileged: bool = ...,
+        user: Optional[str] = ...,
+        workdir: Union[str, Path, None] = ...,
+    ) -> str: ...
+
+    @overload
+    def execute(
+        self,
+        service: str,
+        command: List[str],
+        detach: Literal[True],
+        envs: Dict[str, str] = ...,
+        index: int = ...,
+        tty: bool = ...,
+        privileged: bool = ...,
+        user: Optional[str] = ...,
+        workdir: Union[str, Path, None] = ...,
+    ) -> None: ...
+
+    @overload
+    def execute(
+        self,
+        service: str,
+        command: List[str],
+        detach: bool = ...,
+        envs: Dict[str, str] = ...,
+        index: int = ...,
+        tty: Literal[True] = ...,
+        privileged: bool = ...,
+        user: Optional[str] = ...,
+        workdir: Union[str, Path, None] = ...,
+    ) -> None: ...
+
+    @overload
+    def execute(
+        self,
+        service: str,
+        command: List[str],
+        detach: bool = ...,
+        envs: Dict[str, str] = ...,
+        index: int = ...,
+        tty: bool = ...,
+        privileged: bool = ...,
+        user: Optional[str] = ...,
+        workdir: Union[str, Path, None] = ...,
+    ) -> Optional[str]: ...
+
     def execute(
         self,
         service: str,
