@@ -261,8 +261,27 @@ def reader(pipe, pipe_name, queue):
         with pipe:
             for line in iter(pipe.readline, b""):
                 queue.put((pipe_name, line))
+    except (OSError, ValueError):
+        pass
     finally:
         queue.put(None)
+
+
+def _terminate_process(process: Optional[Popen], timeout: float = 5.0) -> None:
+    if process is None or process.poll() is not None:
+        return
+    try:
+        process.terminate()
+    except OSError:
+        pass
+    try:
+        process.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        try:
+            process.kill()
+        except OSError:
+            pass
+        process.wait()
 
 
 class ProcessStream(Iterable[Tuple[str, bytes]]):
@@ -275,12 +294,34 @@ class ProcessStream(Iterable[Tuple[str, bytes]]):
         self,
         iterator: Iterable[Tuple[str, bytes]],
         stdin: Optional[IO[bytes]] = None,
+        _process: Optional[Popen] = None,
     ) -> None:
         self.iterator: Iterable[Tuple[str, bytes]] = iterator
         self.stdin: Optional[IO[bytes]] = stdin
+        self._process: Optional[Popen] = _process
+        self._closed: bool = False
 
     def __iter__(self) -> Iterator[Tuple[str, bytes]]:
         return iter(self.iterator)
+
+    def close(self) -> None:
+        if self._closed:
+            return
+        self._closed = True
+        if self.stdin is not None:
+            try:
+                self.stdin.close()
+            except (OSError, ValueError):
+                pass
+        if hasattr(self.iterator, "close"):
+            self.iterator.close()
+        _terminate_process(self._process)
+
+    def __enter__(self) -> ProcessStream:
+        return self
+
+    def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
+        self.close()
 
 
 def _start_process(
@@ -321,11 +362,17 @@ def _iter_process(
 ) -> Iterable[Tuple[str, bytes]]:
     """Iterate stdout/stderr from a non-interactive process."""
     full_stderr = b""
-    for _ in range(2):
-        for source, line in iter(q.get, None):
-            yield source, line
-            if source == "stderr":
-                full_stderr += line
+    exhausted = False
+    try:
+        for _ in range(2):
+            for source, line in iter(q.get, None):
+                yield source, line
+                if source == "stderr":
+                    full_stderr += line
+        exhausted = True
+    finally:
+        if not exhausted:
+            _terminate_process(process)
 
     exit_code = process.wait()
     if exit_code != 0:
@@ -340,7 +387,7 @@ def stream_stdout_and_stderr(
     env: Dict[str, str] = None,
     pass_fds: Sequence[int] = (),
     pipe_stdin: bool = False,
-) -> Iterable[Tuple[str, bytes]]:
+) -> ProcessStream:
     """Stream stdout/stderr from a subprocess.
 
     Always returns a :class:`ProcessStream`.  When *pipe_stdin* is
@@ -350,7 +397,9 @@ def stream_stdout_and_stderr(
     """
     process, q = _start_process(full_cmd, env, pass_fds, pipe_stdin)
     full_cmd = list(map(str, full_cmd))
-    return ProcessStream(_iter_process(process, q, full_cmd), process.stdin)
+    return ProcessStream(
+        _iter_process(process, q, full_cmd), process.stdin, _process=process
+    )
 
 
 def format_mapping_for_cli(mapping: Mapping[str, str], separator="="):

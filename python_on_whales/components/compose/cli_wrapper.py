@@ -950,10 +950,10 @@ class ComposeCLI(DockerCLICaller):
             + services
         )
 
-        iterator = stream_stdout_and_stderr(full_cmd)
-        for stream_origin, stream_content in iterator:
-            if stream_origin == "stdout":
-                yield ComposeEvent(**json.loads(stream_content))
+        with stream_stdout_and_stderr(full_cmd) as iterator:
+            for stream_origin, stream_content in iterator:
+                if stream_origin == "stdout":
+                    yield ComposeEvent(**json.loads(stream_content))
 
     def unpause(self, services: Union[str, List[str], None] = None):
         """Unpause one or more services
