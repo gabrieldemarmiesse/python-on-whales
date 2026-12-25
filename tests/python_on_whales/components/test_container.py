@@ -542,6 +542,59 @@ def test_diff(ctr_client: DockerClient):
 
 
 @pytest.mark.parametrize("ctr_client", ["docker", "podman"], indirect=True)
+def test_top(ctr_client: DockerClient):
+    with ctr_client.run(
+        "busybox:1", ["sleep", "infinity"], detach=True, remove=True, stop_timeout=1
+    ) as my_container:
+        for processes in (ctr_client.top(my_container), my_container.top()):
+            assert any("sleep infinity" in process.values() for process in processes)
+
+
+@patch("python_on_whales.components.container.cli_wrapper.run")
+def test_top_cli(run_mock: Mock):
+    run_mock.return_value = (
+        "UID    PID    PPID   C   STIME   TTY   TIME       CMD\n"
+        "root   4242   4220   0   10:00   ?     00:00:00   sleep infinity\n"
+    )
+    assert docker.top("dummy_container") == [
+        {
+            "UID": "root",
+            "PID": "4242",
+            "PPID": "4220",
+            "C": "0",
+            "STIME": "10:00",
+            "TTY": "?",
+            "TIME": "00:00:00",
+            "CMD": "sleep infinity",
+        }
+    ]
+    run_mock.assert_called_once_with(
+        docker.client_config.docker_cmd + ["container", "top", "dummy_container"]
+    )
+
+
+@patch("python_on_whales.components.container.cli_wrapper.run")
+def test_top_cli_trailing_space(run_mock: Mock):
+    # podman ends the command with a space
+    run_mock.return_value = (
+        "USER   PID   PPID   %CPU    ELAPSED        TTY   TIME   COMMAND\n"
+        "root   1     0      0.000   2.106584587s   ?     0s     sleep infinity \n"
+    )
+    assert docker.top("dummy_container") == [
+        {
+            "USER": "root",
+            "PID": "1",
+            "PPID": "0",
+            "%CPU": "0.000",
+            "ELAPSED": "2.106584587s",
+            "TTY": "?",
+            "TIME": "0s",
+            "COMMAND": "sleep infinity",
+        }
+    ]
+
+
+@pytest.mark.parametrize("ctr_client", ["docker", "podman"], indirect=True)
 def test_methods(ctr_client: DockerClient):
     my_container = ctr_client.run("busybox:1", ["sleep", "infinity"], detach=True)
     my_container.kill()

@@ -439,6 +439,14 @@ class Container(ReloadableObjectFromJson):
         """
         return ContainerCLI(self.client_config).stop(self, time)
 
+    def top(self) -> List[Dict[str, str]]:
+        """Returns the running processes of this container.
+
+        See the [`docker.container.top`](../sub-commands/container.md#top) command for
+        information about the arguments.
+        """
+        return ContainerCLI(self.client_config).top(self)
+
 
 ContainerPath = Tuple[Union[Container, str], ValidPath]
 ValidContainer = Union[Container, str]
@@ -2091,13 +2099,31 @@ class ContainerCLI(DockerCLICaller):
 
         run(full_cmd)
 
-    def top(self):
+    def top(self, container: ValidContainer) -> List[Dict[str, str]]:
         """Get the running processes of a container
 
         Alias: `docker.top(...)`
 
-        Not yet implemented"""
-        raise NotImplementedError
+        Parameters:
+            container: The container to inspect
+
+        # Returns
+            `List[Dict[str, str]]` One dict per process, mapping each column title
+            to its value, for example
+            `[{"UID": "root", "PID": "4242", ..., "CMD": "sleep infinity"}]`.
+            The columns depend on the container engine.
+        """
+        full_cmd = self.docker_cmd + ["container", "top", container]
+        lines = run(full_cmd).splitlines()
+        if not lines:
+            return []
+        titles = lines[0].split()
+        # only the last column (the command) can contain spaces; podman leaves a
+        # trailing space after it
+        return [
+            dict(zip(titles, line.rstrip().split(maxsplit=len(titles) - 1)))
+            for line in lines[1:]
+        ]
 
     def unpause(self, x: Union[ValidContainer, Iterable[ValidContainer]], /) -> None:
         """Unpause all processes within one or more containers
