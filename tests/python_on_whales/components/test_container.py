@@ -902,6 +902,8 @@ def test_exec_detach_keys(run_mock: Mock):
         + ["exec", "--detach-keys", "a,b", "ctr_name", "cmd"],
         tty=False,
         pass_fds=(),
+        encoding="utf-8",
+        errors="replace",
     )
 
 
@@ -1295,6 +1297,8 @@ def test_run_default_pull(image_mock: Mock, _: Mock, run_mock: Mock):
         tty=False,
         capture_stderr=False,
         pass_fds=(),
+        encoding="utf-8",
+        errors="replace",
     )
 
 
@@ -1316,6 +1320,8 @@ def test_run_missing_pull(image_mock: Mock, _: Mock, run_mock: Mock):
         tty=False,
         capture_stderr=False,
         pass_fds=(),
+        encoding="utf-8",
+        errors="replace",
     )
 
 
@@ -1337,6 +1343,8 @@ def test_run_always_pull(image_mock: Mock, _: Mock, run_mock: Mock):
         tty=False,
         capture_stderr=False,
         pass_fds=(),
+        encoding="utf-8",
+        errors="replace",
     )
 
 
@@ -1359,6 +1367,8 @@ def test_run_never_pull(image_mock: Mock, _: Mock, run_mock: Mock):
         tty=False,
         capture_stderr=False,
         pass_fds=(),
+        encoding="utf-8",
+        errors="replace",
     )
 
 
@@ -1527,3 +1537,19 @@ def test_non_unicode_output(ctr_client: DockerClient):
         "ubuntu", ["bash", "-c", f"echo -n $'{byte_repr}'"], remove=True
     )
     assert output == "�"
+
+
+@pytest.mark.parametrize("ctr_client", ["docker", "podman"], indirect=True)
+def test_container_output_decoding(ctr_client: DockerClient):
+    command = ["printf", r"\376\n"]
+    assert ctr_client.run("busybox:1", command, remove=True, encoding="latin-1") == "þ"
+    with ctr_client.run(
+        "busybox:1", ["sleep", "infinity"], detach=True, remove=True
+    ) as container:
+        assert container.execute(command, encoding="latin-1") == "þ"
+        with pytest.raises(UnicodeDecodeError):
+            ctr_client.execute(container, command, errors="strict")
+        stream = container.execute(command, stream=True, errors="strict")
+        assert (
+            b"".join(data for source, data in stream if source == "stdout") == b"\xfe\n"
+        )

@@ -297,6 +297,8 @@ class Container(ReloadableObjectFromJson):
         workdir: Optional[ValidPath] = None,
         stream: bool = False,
         detach_keys: Optional[str] = None,
+        encoding: str = "utf-8",
+        errors: str = "replace",
     ) -> Union[None, str, Iterable[Tuple[str, bytes]]]:
         """Execute a command in this container
 
@@ -316,6 +318,8 @@ class Container(ReloadableObjectFromJson):
             workdir,
             stream,
             detach_keys,
+            encoding=encoding,
+            errors=errors,
         )
 
     def exists(self) -> bool:
@@ -542,6 +546,8 @@ class RunArgs(TypedDict, total=False):
     volume_driver: Optional[str]
     volumes_from: Iterable[ValidContainer]
     workdir: Optional[ValidPath]
+    encoding: str
+    errors: str
 
 
 class ContainerCLI(DockerCLICaller):
@@ -988,6 +994,8 @@ class ContainerCLI(DockerCLICaller):
         stream: bool = False,
         detach_keys: Optional[str] = None,
         preserve_fds: Optional[int] = None,
+        encoding: str = "utf-8",
+        errors: str = "replace",
     ) -> Union[None, str, Iterable[Tuple[str, bytes]]]:
         """Execute a command inside a container
 
@@ -1014,6 +1022,9 @@ class ContainerCLI(DockerCLICaller):
             workdir: Working directory inside the container
             stream: Similar to `docker.run(..., stream=True)`.
             detach_keys: Override the key sequence for detaching a container.
+            encoding: Encoding for captured output (default: UTF-8). Streams return bytes.
+            errors: Decoding error handler (default: "replace"). Use "strict" to raise
+                on invalid bytes.
 
         Returns:
             Optional[str]
@@ -1076,7 +1087,9 @@ class ContainerCLI(DockerCLICaller):
                 full_cmd, pass_fds=pass_fds, pipe_stdin=interactive
             )
         else:
-            result = run(full_cmd, tty=tty, pass_fds=pass_fds)
+            result = run(
+                full_cmd, tty=tty, pass_fds=pass_fds, encoding=encoding, errors=errors
+            )
             if detach:
                 return None
             else:
@@ -1598,6 +1611,8 @@ class ContainerCLI(DockerCLICaller):
         volume_driver: Optional[str] = None,
         volumes_from: Iterable[ValidContainer] = (),
         workdir: Optional[ValidPath] = None,
+        encoding: str = "utf-8",
+        errors: str = "replace",
     ) -> Union[Container, str, Iterable[Tuple[str, bytes]]]:
         """Runs a container
 
@@ -1766,6 +1781,9 @@ class ContainerCLI(DockerCLICaller):
                 `[("/", "/host"), ("/etc/hosts", "/etc/hosts", "rw")]`.
             volume_driver: Optional volume driver for the container
             workdir: The directory in the container where the process will be executed.
+            encoding: Encoding for captured output (default: UTF-8). Streams return bytes.
+            errors: Decoding error handler (default: "replace"). Use "strict" to raise
+                on invalid bytes.
 
         # Returns
             The container output as a string if detach is `False` (the default),
@@ -1964,7 +1982,14 @@ class ContainerCLI(DockerCLICaller):
         elif stream:
             return stream_stdout_and_stderr(full_cmd, pass_fds=pass_fds)
         else:
-            return run(full_cmd, tty=tty, capture_stderr=False, pass_fds=pass_fds)
+            return run(
+                full_cmd,
+                tty=tty,
+                capture_stderr=False,
+                pass_fds=pass_fds,
+                encoding=encoding,
+                errors=errors,
+            )
 
     def start(
         self,
