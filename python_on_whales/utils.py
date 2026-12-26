@@ -137,6 +137,8 @@ def run(
     env: Dict[str, str] = ...,
     tty: bool = ...,
     pass_fds: Sequence[int] = ...,
+    encoding: str = ...,
+    errors: str = ...,
 ) -> Tuple[str, str]: ...
 
 
@@ -150,6 +152,8 @@ def run(
     env: Dict[str, str] = ...,
     tty: bool = ...,
     pass_fds: Sequence[int] = ...,
+    encoding: str = ...,
+    errors: str = ...,
 ) -> str: ...
 
 
@@ -162,6 +166,8 @@ def run(
     env: Dict[str, str] = {},
     tty: bool = False,
     pass_fds: Sequence[int] = (),
+    encoding: str = "utf-8",
+    errors: str = "replace",
 ) -> Union[str, Tuple[str, str]]:
     args = [str(x) for x in args]
     subprocess_env = dict(os.environ)
@@ -206,17 +212,19 @@ def run(
 
     if return_stderr:
         return (
-            post_process_stream(completed_process.stdout),
-            post_process_stream(completed_process.stderr),
+            post_process_stream(completed_process.stdout, encoding, errors),
+            post_process_stream(completed_process.stderr, encoding, errors),
         )
     else:
-        return post_process_stream(completed_process.stdout)
+        return post_process_stream(completed_process.stdout, encoding, errors)
 
 
-def post_process_stream(stream: Optional[bytes]) -> str:
+def post_process_stream(
+    stream: Optional[bytes], encoding: str = "utf-8", errors: str = "replace"
+) -> str:
     if stream is None:
         return ""
-    stream = stream.decode(errors="replace")
+    stream = stream.decode(encoding, errors)
     if len(stream) != 0 and stream[-1] == "\n":
         stream = stream[:-1]
     return stream

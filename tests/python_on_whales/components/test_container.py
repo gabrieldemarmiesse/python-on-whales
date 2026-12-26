@@ -1527,3 +1527,19 @@ def test_non_unicode_output(ctr_client: DockerClient):
         "ubuntu", ["bash", "-c", f"echo -n $'{byte_repr}'"], remove=True
     )
     assert output == "�"
+
+
+@pytest.mark.parametrize("ctr_client", ["docker", "podman"], indirect=True)
+def test_container_output_decoding(ctr_client: DockerClient):
+    command = ["printf", r"\376\n"]
+    assert ctr_client.run("busybox:1", command, remove=True, encoding="latin-1") == "þ"
+    with ctr_client.run(
+        "busybox:1", ["sleep", "infinity"], detach=True, remove=True
+    ) as container:
+        assert container.execute(command, encoding="latin-1") == "þ"
+        with pytest.raises(UnicodeDecodeError):
+            ctr_client.execute(container, command, errors="strict")
+        stream = container.execute(command, stream=True, errors="strict")
+        assert (
+            b"".join(data for source, data in stream if source == "stdout") == b"\xfe\n"
+        )
