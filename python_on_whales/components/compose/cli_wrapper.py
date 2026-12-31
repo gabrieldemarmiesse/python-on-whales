@@ -467,7 +467,9 @@ class ComposeCLI(DockerCLICaller):
             # then result has default value for the both variables (str->empty string, int -> 0)
             return None, None
 
-        host, port = str(result).split(":")
+        host, port = str(result).rsplit(":", 1)
+        if host.startswith("[") and host.endswith("]"):
+            host = host[1:-1]
         return host, int(port)
 
     def ps(
